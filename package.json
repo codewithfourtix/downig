@@ -1,0 +1,14 @@
+{
+  "name": "downig",
+  "version": "1.0.0",
+  "description": "Paste an Instagram reel/post/photo link and download it.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "express": "^4.19.2"
+  }
+}

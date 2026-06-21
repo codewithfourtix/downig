@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IG Downloader</title>
+<style>
+  :root { --bg:#0d0d0f; --card:#16161a; --line:#26262c; --txt:#f2f2f3; --mut:#8a8a93; --accent:#e1306c; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:24px;
+  }
+  .card {
+    width:100%; max-width:480px; background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:32px;
+  }
+  h1 { margin:0 0 4px; font-size:22px; }
+  p.sub { margin:0 0 24px; color:var(--mut); font-size:14px; }
+  input {
+    width:100%; padding:14px 16px; font-size:15px; border-radius:10px;
+    border:1px solid var(--line); background:#0d0d0f; color:var(--txt); outline:none;
+  }
+  input:focus { border-color:var(--accent); }
+  button {
+    width:100%; margin-top:12px; padding:14px; font-size:15px; font-weight:600;
+    border:none; border-radius:10px; cursor:pointer; color:#fff;
+    background:var(--accent); transition:opacity .15s;
+  }
+  button:disabled { opacity:.5; cursor:default; }
+  .status { margin-top:16px; font-size:14px; color:var(--mut); min-height:20px; white-space:pre-wrap; }
+  .status.err { color:#ff6b6b; }
+  .status.ok { color:#3ddc84; }
+  .note { margin:18px 0 0; font-size:12px; line-height:1.5; color:var(--mut); }
+  .note code { background:#0d0d0f; border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Instagram Downloader</h1>
+    <p class="sub">Reels, video posts, photos & carousels. Paste a link and hit download.</p>
+    <input id="url" type="text" placeholder="https://www.instagram.com/reel/..." autofocus />
+    <button id="go">Download</button>
+    <div class="status" id="status"></div>
+    <p class="note">First time? Instagram now requires a login to download. See the README — drop a <code>cookies.txt</code> in the app folder once and everything works.</p>
+  </div>
+
+<script>
+  const input = document.getElementById("url");
+  const btn = document.getElementById("go");
+  const status = document.getElementById("status");
+
+  function setStatus(msg, cls) {
+    status.textContent = msg;
+    status.className = "status" + (cls ? " " + cls : "");
+  }
+
+  async function download() {
+    const url = input.value.trim();
+    if (!url) { setStatus("Paste a link first.", "err"); return; }
+
+    btn.disabled = true;
+    setStatus("Fetching… (first run downloads a helper, give it a sec)");
+
+    try {
+      const res = await fetch("/api/download?url=" + encodeURIComponent(url));
+      if (!res.ok) {
+        const text = await res.text();
+        setStatus(text || "Something went wrong.", "err");
+        btn.disabled = false;
+        return;
+      }
+      // Use the filename the server chose (correct extension: mp4 / jpg / zip).
+      const cd = res.headers.get("Content-Disposition") || "";
+      const m = cd.match(/filename="([^"]+)"/);
+      const filename = m ? m[1] : "instagram-" + Date.now();
+      const blob = await res.blob();
+      const dl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(dl);
+      setStatus("Done! Check your downloads.", "ok");
+    } catch (e) {
+      setStatus("Error: " + e.message, "err");
+    }
+    btn.disabled = false;
+  }
+
+  btn.addEventListener("click", download);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") download(); });
+</script>
+</body>
+</html>
